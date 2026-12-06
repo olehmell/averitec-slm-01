@@ -1,11 +1,26 @@
 # AVeriTeC SLM 01
 
-This repository contains the code, prompts, and results for the CSIT study of
+Code and per-claim results of two studies of small-model fact-checking on AVeriTeC.
+
+| Study | Folder |
+|:--|:--|
+| Control levels and role adapters for fact-checking agents (Qwen3.5-4B, 300 held-out claims; adapters on [Hugging Face](https://huggingface.co/olehmell/qwen3.5-4b-averitec-role-lora)) | [averitec-evidence-orchestration-2026](experiments/orchestration/averitec-evidence-orchestration-2026/) |
+| Workflow control, evidence selection and HerO verdicts (CSIT, seven deployments, 100 cases) | [averitec-controller-reliability-2026](experiments/orchestration/averitec-controller-reliability-2026/) and the sections below |
+
+Each study has its own table script; for the first:
+
+```bash
+uv run python experiments/orchestration/averitec-evidence-orchestration-2026/reproduce_tables.py --check
+```
+
+## CSIT study
+
+This part of the repository contains the code, prompts, and results for the CSIT study of
 workflow control, evidence selection, and HerO verdicts on 100 AVeriTeC-derived
 cases. The seven deployments are Jev, Qwen-4B, Gemini, LFM-1.2B, LFM-2.6B,
 Jeff, and Laya typed.
 
-## Reproduce the article tables
+### Reproduce the article tables
 
 With Python 3.12+ and [uv](https://docs.astral.sh/uv/), run:
 
@@ -20,7 +35,7 @@ model access or AVeriTeC source text.
 The revised Table 5, class-level results, and workflow-state accounting are
 verified with the commands in the [revision analysis](results/article/analysis-20260929/README.md).
 
-## Files
+### Files
 
 - [Article results](results/article/README.md): final reference grades, selector
   decisions, workflow actions, verdict outcomes, and file hashes.

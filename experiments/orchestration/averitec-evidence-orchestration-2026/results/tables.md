@@ -1,0 +1,65 @@
+Table 2. Results on the 300 held-out claims (accuracy and AVeriTeC-Ev2R in percent)
+
+| Condition | Accuracy | Macro-F1 | Ev2R recall | AVeriTeC-Ev2R | Tokens per claim | Median episode, s |
+|:--|--:|--:|--:|--:|--:|--:|
+| L1 fixed procedure | 60.7 | 0.430 | 0.445 | 29.7 | 37k | 360 |
+| L2 free agent | 67.7 | 0.477 | 0.476 | 32.7 | 57k | 340 |
+| L3 graph agent | 66.0 | 0.403 | 0.501 | 34.3 | 106k | 600 |
+| L2 base, same-server rerun | 64.0 | 0.393 | 0.470 | 30.0 | – | 362 |
+| L2 + shared adapter | 67.7 | 0.429 | 0.529 | 38.7 | – | 221 |
+| L2 + per-role adapters | 67.0 | 0.407 | 0.501 | 36.7 | – | 219 |
+| C0, claim only | 61.7 | | | | | |
+| Always Refuted | 61.3 | | | | | |
+
+Table 3. Paired differences in points (macro-F1 on the 0-1 scale) with 95% bootstrap intervals; in parentheses, claims right only under the first : only under the second condition
+
+| Contrast | Accuracy | AVeriTeC-Ev2R | Ev2R recall | Macro-F1 |
+|:--|:--|:--|:--|:--|
+| L2 − L1 | **+7.0** [2.3, 11.7] (37:16) | +3.0 [−2.7, 8.7] (44:35) | +3.1 [−0.7, 6.9] | +0.048 [−0.024, 0.118] |
+| L3 − L1 | **+5.3** [0.7, 10.0] (35:19) | +4.7 [−0.7, 10.3] (44:30) | **+5.6** [1.7, 9.5] | −0.026 [−0.089, 0.037] |
+| L3 − L2 | −1.7 [−6.3, 3.0] (22:27) | +1.7 [−4.3, 7.3] (42:37) | +2.4 [−1.2, 6.0] | **−0.074** [−0.135, −0.012] |
+| L2 − C0 | +6.0 [0.0, 12.3] (57:39) |  |  |  |
+| L2 − always Refuted | +6.3 [−0.3, 13.0] (64:45) |  |  |  |
+| shared − L2 | 0.0 [−5.0, 5.0] (29:29) | **+6.0** [0.3, 11.7] (47:29) | **+5.3** [1.9, 8.8] | −0.048 [−0.127, 0.032] |
+| per-role − L2 | −0.7 [−5.3, 4.0] (25:27) | +4.0 [−2.0, 10.0] (46:34) | +2.5 [−1.3, 6.3] | **−0.070** [−0.136, −0.004] |
+| shared − per-role | +0.7 [−4.0, 5.3] (26:24) | +2.0 [−3.3, 7.3] (36:30) | +2.8 [−0.7, 6.3] | +0.022 [−0.041, 0.088] |
+| shared − rerun | +3.7 [−1.0, 8.7] (33:22) | **+8.7** [3.0, 14.3] (50:24) | **+5.9** [2.7, 9.1] | +0.036 [−0.030, 0.103] |
+| per-role − rerun | +3.0 [−1.7, 7.7] (31:22) | **+6.7** [1.0, 12.3] (48:28) | +3.1 [−0.6, 6.8] | +0.014 [−0.040, 0.067] |
+| rerun − L2 | −3.7 [−7.7, 0.7] (15:26) | −2.7 [−7.7, 2.3] (26:34) | −0.6 [−4.0, 2.8] | **−0.084** [−0.145, −0.024] |
+| shared − C0 | +6.0 [−0.3, 12.3] (56:38) |  |  |  |
+
+Table 4. Loss types of wrong verdicts and the gold-question funnel on the 300 held-out claims
+
+| Loss type of a wrong verdict | L1 | L2 | L3 | rerun | shared | per-role |
+|:--|--:|--:|--:|--:|--:|--:|
+| No final (invalid output) | 7 | 3 | 4 | 3 | 1 | 7 |
+| Submitted Not Enough Evidence | 46 | 28 | 15 | 34 | 28 | 18 |
+| Gold evidence present (Ev2R > 0.5), wrong verdict | 8 | 10 | 20 | 10 | 16 | 15 |
+| Gold page never in the visible results | 34 | 44 | 46 | 47 | 40 | 46 |
+| Gold page in the results, not read | 8 | 1 | 3 | 1 | 5 | 3 |
+| Gold page read, evidence not carried into the final | 15 | 11 | 14 | 13 | 7 | 10 |
+| Wrong verdicts | 118 | 97 | 102 | 108 | 97 | 99 |
+| Gold questions surfaced / read / cited (of 595) | 164/85/68 | 103/93/68 | 134/111/82 | 95/89/70 | 97/70/63 | 100/78/64 |
+
+Table 5. Thinking per role of the free agent: calls per episode; median thinking tokens per call; share of calls at the budget
+
+| Condition | Agent (2,048) | Extractor (1,024) | Finalizer (4,096) |
+|:--|:--|:--|:--|
+| L2 base | 8.2; 2,049; 78% | 8.7; 1,025; 100% | 1.0; 3,743; 44% |
+| rerun | 8.1; 2,049; 79% | 8.3; 1,025; 100% | 1.0; 3,731; 43% |
+| shared | 6.6; 2,049; 74% | 5.6; 222; 0% | 1.0; 509; 0% |
+| per-role | 6.5; 2,049; 69% | 5.6; 216; 0% | 1.0; 517; 0% |
+
+List length on the 100 development claims: six visible results against all 50 with snippets
+
+| Level | Results | Accuracy | Ev2R recall | Claims with gold page in results | Gold questions read | Median input tokens | Median episode, s |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| L2 | 6 | 69 | 0.389 | 25 | 30 | 18.7k | 335 |
+| L2 | 50 | 74 | 0.484 | 54 | 37 | 39.3k | 425 |
+| L3 | 6 | 70 | 0.497 | 30 | 35 | 38.3k | 489 |
+| L3 | 50 | 69 | 0.421 | 68 | 35 | 174.4k | 1057 |
+
+| Contrast (50 − 6) | Accuracy | AVeriTeC-Ev2R | Ev2R recall |
+|:--|:--|:--|:--|
+| L2 | +5.0 [−3.0, 13.0] (11:6) | +8.0 [−2.0, 18.0] (17:9) | **+9.5** [2.5, 16.4] |
+| L3 | −1.0 [−9.0, 6.0] (7:8) | −6.0 [−16.0, 4.0] (9:15) | **−7.6** [−14.6, −0.8] |

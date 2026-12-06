@@ -1,0 +1,95 @@
+# Run profiles of the article. Every held-out profile was run once per group (02, 03, 04) on 100 claims each.
+
+model:
+  id: Qwen/Qwen3.5-4B
+  revision: 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
+  enable_thinking: true
+  request_timeout_seconds: 720
+  temperature: 1.0
+  top_p: 0.95
+  top_k: 20
+  min_p: 0
+  presence_penalty: 1.5
+  repetition_penalty: 1.0
+seed: 20261129
+concurrent_episodes: 20     # one A100 40 GB serves 20 episodes at once
+thinking_prefix: content    # L3 only: the host opens the controller's thinking with the state
+
+server:
+  sglang: 0.5.23
+  env: {SGLANG_MAX_THINK_TOKENS: "4096"}
+  args: [--dtype, bfloat16, --tp-size, "1", --context-length, "32768", --max-running-requests, "20",
+         --mem-fraction-static, "0.80", --linear-attn-backend, triton, --attention-backend, triton,
+         --sampling-backend, pytorch, --mamba-radix-cache-strategy, no_buffer, --grammar-backend, xgrammar,
+         --reasoning-parser, qwen3, --enable-cache-report, --enable-metrics, --disable-overlap-schedule,
+         --constrained-json-max-whitespace-cnt, "16", --enable-strict-thinking]
+  lora_args: [--enable-lora, --lora-backend, csgmv, --max-lora-rank, "32", --lora-strict-loading]
+
+limits:                     # per claim, shared by every level
+  searches: 16
+  reads: 24
+  token_pool: 320000
+  wall_seconds: 3600
+  max_model_calls: 96
+  context_tokens: 32768
+  visible_results: 6        # results shown per search, each with a snippet
+  max_unread_shown: 18
+  call_output_tokens: 6145
+  final_output_tokens: 8193
+  final_reserve_tokens: 16384
+  final_reserve_seconds: 360
+  max_subquestions: 5
+  max_requests_per_step: 3
+  max_reads_per_step: 4
+  refine_cycles_max: 3
+  l1_retries: 1
+  l1_reads_per_subquestion: 3
+  l1_rounds: 3
+  l2_no_progress_limit: 3
+  l3_search_streak_max: 2
+  l3_refine_new_subquestions: 1
+  l3_max_questions: 3
+  l3_searches_to_settle: 2
+  max_verifications: 2
+  search_empty_fallback: any
+  role_thinking_budgets: {agent: 2048, controller: 2048, questioner: 2048, verifier: 2048, planner: 1024,
+                          extractor: 1024, finalizer: 4096}
+
+profiles:
+  heldout_levels:
+    levels: [L1, L2, L3]
+    claim_only: true
+  heldout_shared:
+    levels: [L2]
+    adapters: [shared]
+    max_loras_per_batch: 1
+    role_adapters: {agent: shared, extractor: shared, finalizer: shared}
+  heldout_per_role:
+    levels: [L2]
+    adapters: [agent, extractor, finalizer]
+    max_loras_per_batch: 3
+    role_adapters: {agent: agent, extractor: extractor, finalizer: finalizer}
+  heldout_rerun:            # the base free agent on a server with all four adapters loaded
+    levels: [L2]
+    adapters: [shared, agent, extractor, finalizer]
+    max_loras_per_batch: 5
+    role_adapters: {}
+  train_agent:              # the 4B's own episodes on the train claims, source of the agent examples
+    levels: [L2]
+  development_six:          # Group 01
+    levels: [L2, L3]
+  development_fifty:        # Group 01: all 50 candidates with snippets
+    levels: [L2, L3]
+    limits: {visible_results: 50, max_unread_shown: 60, context_tokens: 65536}
+    server_args: {--context-length: "65536"}
+
+teacher:                    # evidence_orchestration.teacher: L1 over gold-first lists, extractor and finalizer examples
+  id: qwen/qwen3.8-27b
+  url: https://openrouter.ai/api/v1/chat/completions
+  request: {provider: {order: [deepinfra/fp8], allow_fallbacks: false, require_parameters: true}, usage: {include: true}}
+  reasoning: {effort: low}
+  sampling: {temperature: 1.0, top_p: 0.95, top_k: 20, min_p: 0}
+  request_timeout_seconds: 600
+  invalid_resamples: 2
+  transient_retries: 6
+  concurrent_episodes: 16
