@@ -76,7 +76,7 @@ Table 4. Six visible results against all 50 with snippets on the 100 development
 | L3, 6 | 0.700 | 0.497 | 30 | 35 | 38.3k | 489 |
 | L3, 50 | 0.690 | 0.421 | 68 | 35 | 174.4k | 1057 |
 
-Differences 50 − 6 on the development claims, cited in the text; bold in the article: the interval excludes zero
+Differences 50 − 6 on the development claims, cited in the text; bold: the interval excludes zero
 
 | Level | Accuracy | Ev2R recall |
 |:--|:--|:--|
