@@ -11,7 +11,7 @@ Table 2. Results on the 300 held-out claims (accuracy and AVeriTeC-Ev2R in perce
 | C0, claim only | 61.7 | | | | | |
 | Always Refuted | 61.3 | | | | | |
 
-Table 3. Paired differences in points (macro-F1 on the 0-1 scale) with 95% bootstrap intervals; in parentheses, claims right only under the first : only under the second condition
+Fig. 3 values. Paired differences in points (macro-F1 on the 0-1 scale) with 95% bootstrap intervals; in parentheses, claims right only under the first : only under the second condition
 
 | Contrast | Accuracy | AVeriTeC-Ev2R | Ev2R recall | Macro-F1 |
 |:--|:--|:--|:--|:--|
@@ -28,7 +28,7 @@ Table 3. Paired differences in points (macro-F1 on the 0-1 scale) with 95% boots
 | rerun − L2 | −3.7 [−7.7, 0.7] (15:26) | −2.7 [−7.7, 2.3] (26:34) | −0.6 [−4.0, 2.8] | **−0.084** [−0.145, −0.024] |
 | shared − C0 | +6.0 [−0.3, 12.3] (56:38) |  |  |  |
 
-Table 4. Loss types of wrong verdicts and the gold-question funnel on the 300 held-out claims
+Fig. 4 values. Loss types of wrong verdicts and the gold-question funnel on the 300 held-out claims
 
 | Loss type of a wrong verdict | L1 | L2 | L3 | rerun | shared | per-role |
 |:--|--:|--:|--:|--:|--:|--:|
@@ -41,7 +41,7 @@ Table 4. Loss types of wrong verdicts and the gold-question funnel on the 300 he
 | Wrong verdicts | 118 | 97 | 102 | 108 | 97 | 99 |
 | Gold questions surfaced / read / cited (of 595) | 164/85/68 | 103/93/68 | 134/111/82 | 95/89/70 | 97/70/63 | 100/78/64 |
 
-Table 5. Thinking per role of the free agent: calls per episode; median thinking tokens per call; share of calls at the budget
+Fig. 6 values. Thinking per role of the free agent: calls per episode; median thinking tokens per call; share of calls at the budget
 
 | Condition | Agent (2,048) | Extractor (1,024) | Finalizer (4,096) |
 |:--|:--|:--|:--|

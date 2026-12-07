@@ -16,7 +16,7 @@ Two controls give the floor: C0 answers from the claim alone (three samples, plu
 extractor, finalizer) are released on Hugging Face:
 [olehmell/qwen3.5-4b-averitec-role-lora](https://huggingface.co/olehmell/qwen3.5-4b-averitec-role-lora).
 
-## Reproduce the article tables
+## Reproduce the article results
 
 From the repository root:
 
@@ -24,7 +24,7 @@ From the repository root:
 uv run python experiments/orchestration/averitec-evidence-orchestration-2026/reproduce_tables.py --check
 ```
 
-The script recomputes Tables 2–5 and the list-length comparison from the per-claim results and compares
+The script recomputes Table 2, the values plotted in Figs. 3, 4 and 6 and the list-length comparison from the per-claim results and compares
 them with [results/tables.md](results/tables.md). It uses the standard library only and needs no model,
 GPU or AVeriTeC text.
 
