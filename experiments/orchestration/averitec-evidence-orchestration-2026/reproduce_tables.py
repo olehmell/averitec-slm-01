@@ -1,4 +1,4 @@
-"""Recompute Table 2, the values plotted in Figs. 3, 4 and 6, and the list-length comparison of the article from the released per-claim metrics.
+"""Recompute Tables 2-3, the loss types, the values plotted in Fig. 4 and the list-length comparison of the article from the released per-claim metrics.
 
     uv run python experiments/orchestration/averitec-evidence-orchestration-2026/reproduce_tables.py [--check]
 
@@ -110,7 +110,7 @@ def f1_cell(entry: tuple) -> str:
 
 
 def loss_type(r: dict) -> str | None:
-    """Loss type of a wrong verdict, checked in the order of Fig. 4."""
+    """Loss type of a wrong verdict, checked in a fixed order."""
     if r["correct"]:
         return None
     if r["status"] == "invalid_output":
@@ -146,7 +146,7 @@ def table3(claims: list[dict]) -> list[str]:
     contrasts += [("adapters", by_id, a, b) for a, b in (
         ("L2_shared", "L2"), ("L2_per_role", "L2"), ("L2_shared", "L2_per_role"), ("L2_shared", "L2_rerun"),
         ("L2_per_role", "L2_rerun"), ("L2_rerun", "L2"), ("L2_shared", "C0"))]
-    lines = ["Fig. 3 values. Paired differences in points (macro-F1 on the 0-1 scale) with 95% bootstrap intervals; "
+    lines = ["Table 3. Paired differences in points (macro-F1 on the 0-1 scale) with 95% bootstrap intervals; "
              "in parentheses, claims right only under the first : only under the second condition", "",
              "| Contrast | Accuracy | AVeriTeC-Ev2R | Ev2R recall | Macro-F1 |", "|:--|:--|:--|:--|:--|"]
     for family, rows, a, b in contrasts:
@@ -162,7 +162,7 @@ def table3(claims: list[dict]) -> list[str]:
 
 def table4(claims: list[dict]) -> list[str]:
     conds = ("L1", "L2", "L3", "L2_rerun", "L2_shared", "L2_per_role")
-    lines = ["Fig. 4 values. Loss types of wrong verdicts and the gold-question funnel on the 300 held-out claims", "",
+    lines = ["Loss types of wrong verdicts and the gold-question funnel on the 300 held-out claims", "",
              "| Loss type of a wrong verdict | " + " | ".join(SHORT.get(c, c) for c in conds) + " |",
              "|:--|" + "--:|" * len(conds)]
     types = {c: [loss_type(x[c]) for x in claims] for c in conds}
@@ -182,7 +182,7 @@ def table5() -> list[str]:
         for row in csv.DictReader(f):
             calls.setdefault(row["condition"], {r: [] for r in ROLE_BUDGETS})[row["role"]].append(int(row["reasoning_tokens"]))
             episodes.setdefault(row["condition"], set()).add(row["claim_id"])
-    lines = ["Fig. 6 values. Thinking per role of the free agent: calls per episode; median thinking tokens per call; "
+    lines = ["Fig. 4 values. Thinking per role of the free agent: calls per episode; median thinking tokens per call; "
              "share of calls at the budget", "",
              "| Condition | " + " | ".join(f"{r.capitalize()} ({b:,})" for r, b in ROLE_BUDGETS.items()) + " |",
              "|:--|:--|:--|:--|"]
@@ -226,7 +226,7 @@ def main() -> None:
         expected = (RESULTS / "tables.md").read_text()
         if text != expected:
             sys.exit("tables differ from results/tables.md")
-        print("Table 2, the figure values and the list-length comparison match results/tables.md")
+        print("Tables 2-3, the loss types, the Fig. 4 values and the list-length comparison match results/tables.md")
         return
     sys.stdout.write(text)
 
