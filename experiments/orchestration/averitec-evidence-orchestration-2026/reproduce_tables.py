@@ -208,9 +208,11 @@ def development() -> list[str]:
                          f"{fmt(fmean(r['ev2r_recall'] for r in rows), 3)} | {sum(r['gold_surfaced'] > 0 for r in rows)} | "
                          f"{sum(r['gold_read'] for r in rows)} | {fmt(median(r['input_tokens'] for r in rows), 1, 0.001)}k | "
                          f"{fmt(median(r['wall_seconds'] for r in rows), 0)} |")
+    lines += ["", "Differences 50 − 6 on the development claims, cited in the text; bold in the article: the interval excludes zero",
+              "", "| Level | Accuracy | Ev2R recall |", "|:--|:--|:--|"]
     for level in ("L2", "L3"):
         p = paired(claims, f"{level}_fifty", f"{level}_six", SEEDS["development"])
-        lines.append(f"| {level}, 50 − 6 | {unit(p['correct'])} | {unit(p['ev2r_recall'])} | | | | |")
+        lines.append(f"| {level} | {unit(p['correct'])} | {unit(p['ev2r_recall'])} |")
     return lines
 
 
