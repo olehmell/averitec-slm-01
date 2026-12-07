@@ -1,4 +1,4 @@
-"""Recompute Tables 2-3 (0-1 scale), the loss types, the values plotted in Fig. 4 and the list-length comparison of the article from the released per-claim metrics.
+"""Recompute Tables 2-4 (0-1 scale), the loss types and the values plotted in Fig. 4 of the article from the released per-claim metrics.
 
     uv run python experiments/orchestration/averitec-evidence-orchestration-2026/reproduce_tables.py [--check]
 
@@ -137,7 +137,7 @@ def table2(claims: list[dict]) -> list[str]:
 
 
 def table3(claims: list[dict]) -> list[str]:
-    """Table 3 of the article, then the contrasts the text cites: controls, Macro-F1 and claims right under one side."""
+    """Table 3 of the article, then the claims right under only one side of each contrast (cited in the text)."""
     by_id = sorted(claims, key=lambda c: c["L1"]["claim_id"])
     levels = [("levels", claims, a, b) for a, b in (("L2", "L1"), ("L3", "L1"), ("L3", "L2"))]
     adapters = [("adapters", by_id, a, b) for a, b in (
@@ -146,18 +146,19 @@ def table3(claims: list[dict]) -> list[str]:
     controls = [("levels", claims, "L2", "C0"), ("levels", claims, "L2", "AR"), ("adapters", by_id, "L2_shared", "C0")]
     name = lambda a, b: f"{SHORT.get(a, a)} − {SHORT.get(b, b)}"
     lines = ["Table 3. Paired differences with 95% bootstrap intervals; bold in the article: the interval excludes zero", "",
-             "| Contrast | Accuracy | AVeriTeC-Ev2R | Ev2R recall |", "|:--|:--|:--|:--|"]
-    extra = ["", "Contrasts cited in the text: Macro-F1 and, in parentheses, claims right only under the first : only "
-             "under the second condition", "",
-             "| Contrast | Accuracy | AVeriTeC-Ev2R | Macro-F1 |", "|:--|:--|:--|:--|"]
+             "| Contrast | Accuracy | Macro-F1 | AVeriTeC-Ev2R | Ev2R recall |", "|:--|:--|:--|:--|:--|"]
+    extra = ["", "Claims right only under the first : only under the second condition", "",
+             "| Contrast | Accuracy | AVeriTeC-Ev2R |", "|:--|--:|--:|"]
     for family, rows, a, b in levels + adapters + controls:
         p = paired(rows, a, b, SEEDS[family])
         if "averitec_ev2r" in p and (family, rows, a, b) not in controls:
-            lines.append(f"| {name(a, b)} | {unit(p['correct'])} | {unit(p['averitec_ev2r'])} | {unit(p['ev2r_recall'])} |")
-            extra.append(f"| {name(a, b)} | {unit(p['correct'], True)} | {unit(p['averitec_ev2r'], True)} | "
-                         f"{unit(p['macro_f1'])} |")
+            lines.append(f"| {name(a, b)} | {unit(p['correct'])} | {unit(p['macro_f1'])} | {unit(p['averitec_ev2r'])} | "
+                         f"{unit(p['ev2r_recall'])} |")
+            extra.append(f"| {name(a, b)} | {p['correct'][3]}:{p['correct'][4]} | "
+                         f"{p['averitec_ev2r'][3]}:{p['averitec_ev2r'][4]} |")
         else:
-            extra.append(f"| {name(a, b)} | {unit(p['correct'], True)} | | |")
+            lines.append(f"| {name(a, b)} | {unit(p['correct'])} | – | – | – |")
+            extra.append(f"| {name(a, b)} | {p['correct'][3]}:{p['correct'][4]} | – |")
     return lines + extra
 
 
@@ -197,21 +198,19 @@ def table5() -> list[str]:
 
 def development() -> list[str]:
     claims = sorted(load("development_list_length.csv").values(), key=lambda c: c["L2_six"]["claim_id"])
-    lines = ["List length on the 100 development claims: six visible results against all 50 with snippets", "",
-             "| Level | Results | Accuracy | Ev2R recall | Claims with gold page in results | Gold questions read | "
-             "Median input tokens | Median episode, s |", "|:--|--:|--:|--:|--:|--:|--:|--:|"]
+    lines = ["Table 4. Six visible results against all 50 with snippets on the 100 development claims", "",
+             "| Level, visible results | Accuracy | Ev2R recall | Claims with gold page in results | Gold questions read | "
+             "Median input tokens | Median episode, s |", "|:--|--:|--:|--:|--:|--:|--:|"]
     for level in ("L2", "L3"):
         for size in ("six", "fifty"):
             rows = [c[f"{level}_{size}"] for c in claims]
-            lines.append(f"| {level} | {6 if size == 'six' else 50} | {sum(r['correct'] for r in rows)} | "
+            lines.append(f"| {level}, {6 if size == 'six' else 50} | {fmt(fmean(r['correct'] for r in rows), 3)} | "
                          f"{fmt(fmean(r['ev2r_recall'] for r in rows), 3)} | {sum(r['gold_surfaced'] > 0 for r in rows)} | "
                          f"{sum(r['gold_read'] for r in rows)} | {fmt(median(r['input_tokens'] for r in rows), 1, 0.001)}k | "
                          f"{fmt(median(r['wall_seconds'] for r in rows), 0)} |")
-    lines += ["", "| Contrast (50 − 6) | Accuracy | AVeriTeC-Ev2R | Ev2R recall |", "|:--|:--|:--|:--|"]
     for level in ("L2", "L3"):
         p = paired(claims, f"{level}_fifty", f"{level}_six", SEEDS["development"])
-        lines.append(f"| {level} | {unit(p['correct'], True)} | {unit(p['averitec_ev2r'], True)} | "
-                     f"{unit(p['ev2r_recall'])} |")
+        lines.append(f"| {level}, 50 − 6 | {unit(p['correct'])} | {unit(p['ev2r_recall'])} | | | | |")
     return lines
 
 
@@ -227,7 +226,7 @@ def main() -> None:
         expected = (RESULTS / "tables.md").read_text()
         if text != expected:
             sys.exit("tables differ from results/tables.md")
-        print("Tables 2-3, the loss types, the Fig. 4 values and the list-length comparison match results/tables.md")
+        print("Tables 2-4, the loss types and the Fig. 4 values match results/tables.md")
         return
     sys.stdout.write(text)
 
