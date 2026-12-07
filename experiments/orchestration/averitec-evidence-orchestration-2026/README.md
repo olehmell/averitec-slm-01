@@ -26,7 +26,7 @@ uv run python experiments/orchestration/averitec-evidence-orchestration-2026/rep
 
 The script recomputes Tables 2–3, the loss types, the values plotted in Fig. 4 and the list-length comparison from the per-claim results and compares
 them with [results/tables.md](results/tables.md). It uses the standard library only and needs no model,
-GPU or AVeriTeC text.
+GPU or AVeriTeC text. All measures and differences are on the 0–1 scale.
 
 ## Results files
 

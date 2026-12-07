@@ -1,4 +1,4 @@
-"""Recompute Tables 2-3, the loss types, the values plotted in Fig. 4 and the list-length comparison of the article from the released per-claim metrics.
+"""Recompute Tables 2-3 (0-1 scale), the loss types, the values plotted in Fig. 4 and the list-length comparison of the article from the released per-claim metrics.
 
     uv run python experiments/orchestration/averitec-evidence-orchestration-2026/reproduce_tables.py [--check]
 
@@ -101,12 +101,8 @@ def interval(entry: tuple, digits: int, scale: float, counts: bool = False) -> s
     return text + (f" ({entry[3]}:{entry[4]})" if counts else "")
 
 
-def points(entry: tuple, counts: bool = False) -> str:
-    return interval(entry, 1, 100, counts)
-
-
-def f1_cell(entry: tuple) -> str:
-    return interval(entry, 3, 1)
+def unit(entry: tuple, counts: bool = False) -> str:
+    return interval(entry, 3, 1, counts)
 
 
 def loss_type(r: dict) -> str | None:
@@ -125,39 +121,44 @@ def loss_type(r: dict) -> str | None:
 
 
 def table2(claims: list[dict]) -> list[str]:
-    lines = ["Table 2. Results on the 300 held-out claims (accuracy and AVeriTeC-Ev2R in percent)", "",
+    lines = ["Table 2. Results on the 300 held-out claims", "",
              "| Condition | Accuracy | Macro-F1 | Ev2R recall | AVeriTeC-Ev2R | Tokens per claim | Median episode, s |",
              "|:--|--:|--:|--:|--:|--:|--:|"]
     for cond, name in NAMES.items():
         rows = [c[cond] for c in claims]
         tokens = f"{fmean(r['input_tokens'] + r['output_tokens'] for r in rows) / 1000:.0f}k" if cond in ("L1", "L2", "L3") else "–"
-        lines.append(f"| {name} | {fmt(fmean(r['correct'] for r in rows), 1, 100)} | "
+        lines.append(f"| {name} | {fmt(fmean(r['correct'] for r in rows), 3)} | "
                      f"{fmt(macro_f1([(r['verdict'], r['gold_label']) for r in rows]), 3)} | "
-                     f"{fmt(fmean(r['ev2r_recall'] for r in rows), 3)} | {fmt(fmean(r['averitec_ev2r'] for r in rows), 1, 100)} | "
+                     f"{fmt(fmean(r['ev2r_recall'] for r in rows), 3)} | {fmt(fmean(r['averitec_ev2r'] for r in rows), 3)} | "
                      f"{tokens} | {fmt(median(r['wall_seconds'] for r in rows), 0)} |")
     for cond, name in (("C0", "C0, claim only"), ("AR", "Always Refuted")):
-        lines.append(f"| {name} | {fmt(fmean(c[cond]['correct'] for c in claims), 1, 100)} | | | | | |")
+        lines.append(f"| {name} | {fmt(fmean(c[cond]['correct'] for c in claims), 3)} | | | | | |")
     return lines
 
 
 def table3(claims: list[dict]) -> list[str]:
+    """Table 3 of the article, then the contrasts the text cites: controls, Macro-F1 and claims right under one side."""
     by_id = sorted(claims, key=lambda c: c["L1"]["claim_id"])
-    contrasts = [("levels", claims, a, b) for a, b in (("L2", "L1"), ("L3", "L1"), ("L3", "L2"), ("L2", "C0"), ("L2", "AR"))]
-    contrasts += [("adapters", by_id, a, b) for a, b in (
+    levels = [("levels", claims, a, b) for a, b in (("L2", "L1"), ("L3", "L1"), ("L3", "L2"))]
+    adapters = [("adapters", by_id, a, b) for a, b in (
         ("L2_shared", "L2"), ("L2_per_role", "L2"), ("L2_shared", "L2_per_role"), ("L2_shared", "L2_rerun"),
-        ("L2_per_role", "L2_rerun"), ("L2_rerun", "L2"), ("L2_shared", "C0"))]
-    lines = ["Table 3. Paired differences in points (macro-F1 on the 0-1 scale) with 95% bootstrap intervals; "
-             "in parentheses, claims right only under the first : only under the second condition", "",
-             "| Contrast | Accuracy | AVeriTeC-Ev2R | Ev2R recall | Macro-F1 |", "|:--|:--|:--|:--|:--|"]
-    for family, rows, a, b in contrasts:
+        ("L2_per_role", "L2_rerun"), ("L2_rerun", "L2"))]
+    controls = [("levels", claims, "L2", "C0"), ("levels", claims, "L2", "AR"), ("adapters", by_id, "L2_shared", "C0")]
+    name = lambda a, b: f"{SHORT.get(a, a)} − {SHORT.get(b, b)}"
+    lines = ["Table 3. Paired differences with 95% bootstrap intervals; bold in the article: the interval excludes zero", "",
+             "| Contrast | Accuracy | AVeriTeC-Ev2R | Ev2R recall |", "|:--|:--|:--|:--|"]
+    extra = ["", "Contrasts cited in the text: Macro-F1 and, in parentheses, claims right only under the first : only "
+             "under the second condition", "",
+             "| Contrast | Accuracy | AVeriTeC-Ev2R | Macro-F1 |", "|:--|:--|:--|:--|"]
+    for family, rows, a, b in levels + adapters + controls:
         p = paired(rows, a, b, SEEDS[family])
-        cells = [points(p["correct"], counts=True)]
-        if "averitec_ev2r" in p:
-            cells += [points(p["averitec_ev2r"], counts=True), points(p["ev2r_recall"]), f1_cell(p["macro_f1"])]
+        if "averitec_ev2r" in p and (family, rows, a, b) not in controls:
+            lines.append(f"| {name(a, b)} | {unit(p['correct'])} | {unit(p['averitec_ev2r'])} | {unit(p['ev2r_recall'])} |")
+            extra.append(f"| {name(a, b)} | {unit(p['correct'], True)} | {unit(p['averitec_ev2r'], True)} | "
+                         f"{unit(p['macro_f1'])} |")
         else:
-            cells += ["", "", ""]
-        lines.append(f"| {SHORT.get(a, a)} − {SHORT.get(b, b)} | " + " | ".join(cells) + " |")
-    return lines
+            extra.append(f"| {name(a, b)} | {unit(p['correct'], True)} | | |")
+    return lines + extra
 
 
 def table4(claims: list[dict]) -> list[str]:
@@ -209,8 +210,8 @@ def development() -> list[str]:
     lines += ["", "| Contrast (50 − 6) | Accuracy | AVeriTeC-Ev2R | Ev2R recall |", "|:--|:--|:--|:--|"]
     for level in ("L2", "L3"):
         p = paired(claims, f"{level}_fifty", f"{level}_six", SEEDS["development"])
-        lines.append(f"| {level} | {points(p['correct'], True)} | {points(p['averitec_ev2r'], True)} | "
-                     f"{points(p['ev2r_recall'])} |")
+        lines.append(f"| {level} | {unit(p['correct'], True)} | {unit(p['averitec_ev2r'], True)} | "
+                     f"{unit(p['ev2r_recall'])} |")
     return lines
 
 
