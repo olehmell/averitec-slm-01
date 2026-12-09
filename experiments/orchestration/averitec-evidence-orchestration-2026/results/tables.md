@@ -45,6 +45,32 @@ Claims right only under the first : only under the second condition
 | L2 − always Refuted | 64:45 | – |
 | shared − C0 | 56:38 | – |
 
+Tests of Table 3: two-sided p-value (Holm over all cells)
+
+| Contrast | Accuracy | Macro-F1 | AVeriTeC-Ev2R | Ev2R recall |
+|:--|:--|:--|:--|:--|
+| L2 − L1 | 0.005 (0.198) | 0.200 (1.000) | 0.368 (1.000) | 0.111 (1.000) |
+| L3 − L1 | 0.040 (1.000) | 0.466 (1.000) | 0.130 (1.000) | 0.006 (0.206) |
+| L3 − L2 | 0.568 (1.000) | 0.029 (0.944) | 0.653 (1.000) | 0.193 (1.000) |
+| shared − L2 | 1.000 (1.000) | 0.284 (1.000) | 0.050 (1.000) | 0.003 (0.118) |
+| per-role − L2 | 0.890 (1.000) | 0.087 (1.000) | 0.219 (1.000) | 0.197 (1.000) |
+| shared − per-role | 0.888 (1.000) | 0.530 (1.000) | 0.539 (1.000) | 0.115 (1.000) |
+| shared − rerun | 0.177 (1.000) | 0.297 (1.000) | 0.003 (0.125) | 0.001 (0.031) |
+| per-role − rerun | 0.272 (1.000) | 0.640 (1.000) | 0.029 (0.944) | 0.117 (1.000) |
+| rerun − L2 | 0.117 (1.000) | 0.007 (0.252) | 0.366 (1.000) | 0.733 (1.000) |
+| L2 − C0 | 0.082 (1.000) | – | – | – |
+| L2 − always Refuted | 0.084 (1.000) | – | – | – |
+| shared − C0 | 0.079 (1.000) | – | – | – |
+
+Primary accuracy contrasts, Holm over the four
+
+| Contrast | p | Holm-adjusted p |
+|:--|--:|--:|
+| L2 − L1 | 0.005 | 0.022 |
+| L3 − L1 | 0.040 | 0.121 |
+| per-role − L2 | 0.890 | 1.000 |
+| shared − L2 | 1.000 | 1.000 |
+
 Loss types of wrong verdicts and the gold-question funnel on the 300 held-out claims
 
 | Loss type of a wrong verdict | L1 | L2 | L3 | rerun | shared | per-role |

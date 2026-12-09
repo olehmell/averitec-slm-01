@@ -25,8 +25,11 @@ uv run python experiments/orchestration/averitec-evidence-orchestration-2026/rep
 ```
 
 The script recomputes Tables 2–4, the loss types and the values plotted in Fig. 4 from the per-claim results and compares
-them with [results/tables.md](results/tables.md). It uses the standard library only and needs no model,
-GPU or AVeriTeC text. All measures and differences are on the 0–1 scale.
+them with [results/tables.md](results/tables.md). It also tests every contrast of Table 3: the exact McNemar test for
+accuracy and AVeriTeC-Ev2R, a paired permutation test (10,000 draws) for macro-F1 and Ev2R recall, and Holm's correction
+over the four accuracy contrasts declared primary (L2 − L1, L3 − L1, each adapter layout − L2) and, as a check, over
+all 39 tests. It uses the standard library only and needs no model, GPU or AVeriTeC text; the permutation tests take
+about a minute and a half. All measures and differences are on the 0–1 scale.
 
 ## Results files
 

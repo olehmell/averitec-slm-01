@@ -1,4 +1,4 @@
-"""Recompute Tables 2-4 (0-1 scale), the loss types and the values plotted in Fig. 4 of the article from the released per-claim metrics.
+"""Recompute Tables 2-4 (0-1 scale), the tests of Table 3, the loss types and the values plotted in Fig. 4 of the article from the released per-claim metrics.
 
     uv run python experiments/orchestration/averitec-evidence-orchestration-2026/reproduce_tables.py [--check]
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import random
 import sys
 from decimal import ROUND_HALF_UP, Decimal
@@ -21,7 +22,9 @@ NEI = "Not Enough Evidence"
 LABELS = ("Supported", "Refuted", NEI, "Conflicting Evidence/Cherrypicking")
 RESAMPLES = 10_000
 # One seed per family of contrasts: the three levels, the adapters, the development list-length comparison.
-SEEDS = {"levels": 20261203, "adapters": 20261205, "development": 20261206}
+SEEDS = {"levels": 20261203, "adapters": 20261205, "development": 20261206, "tests": 20261209}
+# Accuracy contrasts declared primary before compute (RQ1 and RQ6); Holm's correction runs over these four.
+PRIMARY = (("L2", "L1"), ("L3", "L1"), ("L2_shared", "L2"), ("L2_per_role", "L2"))
 ROLE_BUDGETS = {"agent": 2048, "extractor": 1024, "finalizer": 4096}
 LOSSES = (("no_final", "No final (invalid output)"),
           ("submitted_nei", "Submitted Not Enough Evidence"),
@@ -162,6 +165,64 @@ def table3(claims: list[dict]) -> list[str]:
     return lines + extra
 
 
+def mcnemar(only_a: int, only_b: int) -> float:
+    """Exact two-sided McNemar test: a binomial test on the discordant claims."""
+    n, k = only_a + only_b, min(only_a, only_b)
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n) if n else 1.0
+
+
+def permutation(claims: list[dict], a: str, b: str, measure: str, rng: random.Random) -> float:
+    """Two-sided paired permutation test: each claim's two conditions are swapped with probability 1/2."""
+    n = len(claims)
+    if measure == "macro_f1":
+        stat = lambda swap: macro_f1([(c[b if s else a]["verdict"], c[a]["gold_label"]) for c, s in zip(claims, swap)]) - \
+            macro_f1([(c[a if s else b]["verdict"], c[a]["gold_label"]) for c, s in zip(claims, swap)])  # noqa: E731
+    else:
+        diff = [c[a][measure] - c[b][measure] for c in claims]
+        stat = lambda swap: sum(-d if s else d for d, s in zip(diff, swap)) / n  # noqa: E731
+    observed = abs(stat([False] * n))
+    hits = sum(abs(stat([rng.random() < 0.5 for _ in range(n)])) >= observed - 1e-12 for _ in range(RESAMPLES))
+    return (hits + 1) / (RESAMPLES + 1)
+
+
+def holm(pvalues: dict) -> dict:
+    """Holm's step-down adjustment."""
+    ordered, adjusted, running = sorted(pvalues, key=pvalues.get), {}, 0.0
+    for rank, key in enumerate(ordered):
+        running = max(running, min(1.0, (len(ordered) - rank) * pvalues[key]))
+        adjusted[key] = running
+    return adjusted
+
+
+def tests(claims: list[dict]) -> list[str]:
+    """Two-sided p-values of the Table 3 contrasts: exact McNemar for accuracy and AVeriTeC-Ev2R, paired permutation
+    for macro-F1 and Ev2R recall; Holm over the four primary contrasts and, as a check, over every cell."""
+    rng = random.Random(SEEDS["tests"])
+    by_id = sorted(claims, key=lambda c: c["L1"]["claim_id"])
+    contrasts = [("L2", "L1"), ("L3", "L1"), ("L3", "L2"), ("L2_shared", "L2"), ("L2_per_role", "L2"),
+                 ("L2_shared", "L2_per_role"), ("L2_shared", "L2_rerun"), ("L2_per_role", "L2_rerun"),
+                 ("L2_rerun", "L2"), ("L2", "C0"), ("L2", "AR"), ("L2_shared", "C0")]
+    raw = {}
+    for a, b in contrasts:
+        for m in ("correct", "averitec_ev2r") if b not in ("C0", "AR") else ("correct",):
+            raw[(a, b, m)] = mcnemar(sum(c[a][m] > c[b][m] for c in by_id), sum(c[a][m] < c[b][m] for c in by_id))
+        if b not in ("C0", "AR"):
+            for m in ("macro_f1", "ev2r_recall"):
+                raw[(a, b, m)] = permutation(by_id, a, b, m, rng)
+    primary = holm({k: v for k, v in raw.items() if (k[0], k[1]) in PRIMARY and k[2] == "correct"})
+    every = holm(raw)
+    name = lambda a, b: f"{SHORT.get(a, a)} − {SHORT.get(b, b)}"  # noqa: E731
+    cell = lambda k: f"{raw[k]:.3f} ({every[k]:.3f})" if k in raw else "–"  # noqa: E731
+    lines = ["Tests of Table 3: two-sided p-value (Holm over all cells)", "",
+             "| Contrast | Accuracy | Macro-F1 | AVeriTeC-Ev2R | Ev2R recall |", "|:--|:--|:--|:--|:--|"]
+    for a, b in contrasts:
+        lines.append(f"| {name(a, b)} | " + " | ".join(cell((a, b, m)) for m in ("correct", "macro_f1", "averitec_ev2r",
+                                                                                  "ev2r_recall")) + " |")
+    lines += ["", "Primary accuracy contrasts, Holm over the four", "", "| Contrast | p | Holm-adjusted p |", "|:--|--:|--:|"]
+    lines += [f"| {name(k[0], k[1])} | {raw[k]:.3f} | {primary[k]:.3f} |" for k in primary]
+    return lines
+
+
 def table4(claims: list[dict]) -> list[str]:
     conds = ("L1", "L2", "L3", "L2_rerun", "L2_shared", "L2_per_role")
     lines = ["Loss types of wrong verdicts and the gold-question funnel on the 300 held-out claims", "",
@@ -223,12 +284,12 @@ def main() -> None:
     claims = list(load("heldout_claims.csv").values())
     if len(claims) != 300:
         sys.exit(f"expected 300 held-out claims, found {len(claims)}")
-    text = "\n\n".join("\n".join(t) for t in (table2(claims), table3(claims), table4(claims), table5(), development())) + "\n"
+    text = "\n\n".join("\n".join(t) for t in (table2(claims), table3(claims), tests(claims), table4(claims), table5(), development())) + "\n"
     if args.check:
         expected = (RESULTS / "tables.md").read_text()
         if text != expected:
             sys.exit("tables differ from results/tables.md")
-        print("Tables 2-4, the loss types and the Fig. 4 values match results/tables.md")
+        print("Tables 2-4, the tests of Table 3, the loss types and the Fig. 4 values match results/tables.md")
         return
     sys.stdout.write(text)
 
