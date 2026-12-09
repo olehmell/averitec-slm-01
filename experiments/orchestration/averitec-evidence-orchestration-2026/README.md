@@ -129,3 +129,9 @@ training collections, `evaluate --group train` on both runs, and `training/expor
 | `evidence_orchestration/evaluate.py`, `ev2r.py` | per-claim scoring |
 | `training/` | example export and the Axolotl recipe |
 | `reproduce_tables.py` | the article tables from `results/` |
+
+## Acknowledgements
+
+The author acknowledges the EuroHPC Joint Undertaking for awarding this project access to the EuroHPC
+supercomputer Vega, hosted by IZUM (Slovenia), through a Development Access call (project
+EHPC-DEV-2026D09-114). All agent runs and adapter training were computed on Vega.

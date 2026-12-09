@@ -13,6 +13,12 @@ Each study has its own table script; for the first:
 uv run python experiments/orchestration/averitec-evidence-orchestration-2026/reproduce_tables.py --check
 ```
 
+## Acknowledgements
+
+The author acknowledges the EuroHPC Joint Undertaking for awarding this project access to the EuroHPC
+supercomputer Vega, hosted by IZUM (Slovenia), through a Development Access call (project
+EHPC-DEV-2026D09-114). The agent runs and adapter training of the control-levels study were computed on Vega.
+
 ## CSIT study
 
 This part of the repository contains the code, prompts, and results for the CSIT study of
